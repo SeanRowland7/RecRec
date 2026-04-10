@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Recipe Recommender</title>
+</head>
+<body>
+
+  <!-- Page 1: Priorities -->
+  <div id="page-1">
+    <h2>What matters most to you?</h2>
+
+    <label>Taste: <span id="v-taste">8</span></label><br>
+    <input type="range" min="0" max="10" value="8" step="1" id="w-taste" oninput="document.getElementById('v-taste').textContent=this.value"><br><br>
+
+    <label>On-hand: <span id="v-onhand">7</span></label><br>
+    <input type="range" min="0" max="10" value="7" step="1" id="w-onhand" oninput="document.getElementById('v-onhand').textContent=this.value"><br><br>
+
+    <label>Cost: <span id="v-cost">5</span></label><br>
+    <input type="range" min="0" max="10" value="5" step="1" id="w-cost" oninput="document.getElementById('v-cost').textContent=this.value"><br><br>
+
+    <label>Time: <span id="v-time">2</span></label><br>
+    <input type="range" min="0" max="10" value="2" step="1" id="w-time" oninput="document.getElementById('v-time').textContent=this.value"><br><br>
+
+    <button onclick="goTo(2)">Next →</button>
+  </div>
+
+  <!-- Page 2: Taste aspects -->
+  <div id="page-2" style="display:none">
+    <h2>How do you want it to taste?</h2>
+
+    <label>Spice: <span id="v-spice">5</span></label><br>
+    <input type="range" min="0" max="10" value="5" step="1" id="t-spice" oninput="document.getElementById('v-spice').textContent=this.value"><br><br>
+
+    <label>Sweet: <span id="v-sweet">3</span></label><br>
+    <input type="range" min="0" max="10" value="3" step="1" id="t-sweet" oninput="document.getElementById('v-sweet').textContent=this.value"><br><br>
+
+    <label>Creamy: <span id="v-creamy">5</span></label><br>
+    <input type="range" min="0" max="10" value="5" step="1" id="t-creamy" oninput="document.getElementById('v-creamy').textContent=this.value"><br><br>
+
+    <label>Crispy: <span id="v-crispy">3</span></label><br>
+    <input type="range" min="0" max="10" value="3" step="1" id="t-crispy" oninput="document.getElementById('v-crispy').textContent=this.value"><br><br>
+
+    <label>Acid: <span id="v-acid">3</span></label><br>
+    <input type="range" min="0" max="10" value="3" step="1" id="t-acid" oninput="document.getElementById('v-acid').textContent=this.value"><br><br>
+
+    <button onclick="goTo(1)">← Back</button>
+    <button onclick="goTo(3)">Next →</button>
+  </div>
+
+  <!-- Page 3: Ingredients -->
+  <div id="page-3" style="display:none">
+    <h2>What do you have on hand?</h2>
+
+    <div id="ingredients-list"></div>
+
+    <input type="text" id="new-ing" placeholder="e.g. chicken" onkeydown="if(event.key==='Enter')addIngredient()">
+    <button onclick="addIngredient()">Add</button>
+    <button onclick="clearIngredients()">Clear</button><br><br>
+
+    <button onclick="goTo(2)">← Back</button>
+    <button id="submit-btn" onclick="submitForm()">Get recommendations →</button>
+    <p id="error-msg" style="display:none; color:red">Could not reach the server. Make sure Flask is running.</p>
+  </div>
+
+  <!-- Page 4: Results -->
+  <div id="page-4" style="display:none">
+    <h2>Your top recipes</h2>
+    <div id="results-container">Finding your recipes...</div><br>
+    <button onclick="goTo(3)">← Back</button>
+  </div>
+
+
+  <script>
+        const FLASK_URL = 'http://localhost:5001/recommend';
+
+    function goTo(step) {
+      [1, 2, 3, 4].forEach(i => {
+        document.getElementById('page-' + i).style.display = i === step ? 'block' : 'none';
+      });
+      window.scrollTo(0, 0);
+    }
+
+    function addIngredient() {
+      const input = document.getElementById('new-ing');
+      const name = input.value.trim();
+      if (!name) return;
+      const list = document.getElementById('ingredients-list');
+      const row = document.createElement('div');
+      row.innerHTML =
+        '<span>' + name + '</span> Priority: ' +
+        '<input type="range" min="0" max="10" value="5" step="1" class="ing-priority" oninput="this.nextElementSibling.textContent=this.value">' +
+        '<span> 5</span>' +
+        ' <button onclick="this.parentElement.remove()">Remove</button><br>';
+      list.appendChild(row);
+      input.value = '';
+      input.focus();
+    }
+
+    function clearIngredients() {
+      document.getElementById('ingredients-list').innerHTML = '';
+    }
+
+    function collectData() {
+      const ingredients = [...document.querySelectorAll('#ingredients-list div')].map(row => ({
+        name: row.querySelector('span').textContent,
+        priority: parseInt(row.querySelector('.ing-priority').value)
+      }));
+      console.log({
+        taste:   parseInt(document.getElementById('w-taste').value),
+        onhand:  parseInt(document.getElementById('w-onhand').value),
+        cost:    parseInt(document.getElementById('w-cost').value),
+        time:    parseInt(document.getElementById('w-time').value),
+        spice:   parseInt(document.getElementById('t-spice').value),
+        sweet:   parseInt(document.getElementById('t-sweet').value),
+        creamy:  parseInt(document.getElementById('t-creamy').value),
+        crispy:  parseInt(document.getElementById('t-crispy').value),
+        acid:    parseInt(document.getElementById('t-acid').value),
+        ingredients: ingredients
+      });
+      return {
+        taste:   parseInt(document.getElementById('w-taste').value),
+        onhand:  parseInt(document.getElementById('w-onhand').value),
+        cost:    parseInt(document.getElementById('w-cost').value),
+        time:    parseInt(document.getElementById('w-time').value),
+        spice:   parseInt(document.getElementById('t-spice').value),
+        sweet:   parseInt(document.getElementById('t-sweet').value),
+        creamy:  parseInt(document.getElementById('t-creamy').value),
+        crispy:  parseInt(document.getElementById('t-crispy').value),
+        acid:    parseInt(document.getElementById('t-acid').value),
+        ingredients: ingredients
+      };
+    }
+
+    async function submitForm() {
+      const btn = document.getElementById('submit-btn');
+      const err = document.getElementById('error-msg');
+      err.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Loading...';
+      goTo(4);
+      try {
+        const response = await fetch(FLASK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(collectData())
+        });
+        if (!response.ok) throw new Error('Server error');
+        const results = await response.json();
+        renderResults(results);
+      } catch (e) {
+        goTo(3);
+        err.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Get recommendations →';
+      }
+    }
+
+    function renderResults(results) {
+      const container = document.getElementById('results-container');
+      if (!results.length) {
+        container.innerHTML = 'No recipes found. Try adjusting your preferences.';
+        return;
+      }
+      container.innerHTML = results.map((r, i) =>
+        (i + 1) + '. ' + r.name + ' (score: ' + parseFloat(r.final_score).toFixed(2) + ')<br>'
+      ).join('');
+    }
+  </script>
+
+</body>
+
+</html>
